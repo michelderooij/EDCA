@@ -1,8 +1,27 @@
 # Changelog
 
+## v1.0.3.0
+
+- Updated TLS control references and applicability notes for NCSC-NL TLS Guidelines 2026-12 v1.0:
+  - `EDCA-DATA-005`, `EDCA-DATA-006`, `EDCA-DATA-011`, `EDCA-DATA-012`, and `EDCA-DATA-013`: refreshed protocol, bulk-encryption, hash, and key-exchange citations; clarified coverage limits.
+  - `EDCA-DATA-006`: clarified that TLS 1.2 remains required for SMTP and compatibility even where TLS 1.3 is supported.
+  - `EDCA-DATA-007`: replaced the obsolete TLS 1.3 exception with an enabled requirement for supported Exchange/Windows combinations; SMTP remains explicitly excluded.
+  - `EDCA-DATA-010`: corrected the remediation description to match its insecure-renegotiation check.
+  - `EDCA-DATA-018`: detects DHE suites reliably and reports remaining DHE suites as Warning because the updated guidance says to phase them out; hybrid post-quantum and newer handshake-extension recommendations remain unverified because EDCA does not collect that telemetry.
+  - `EDCA-TLS-024` and `EDCA-TLS-028`: added the updated SMTP-profile reference; clarified that NIS2 does not specifically mandate DANE.
+- Framework currency follow-ups:
+  - `EDCA-SEC-038`: clarified that Exchange 2016 and 2019 ended support on 14 October 2025, removed Exchange 2019 as a migration target, and separated update currency from product lifecycle.
+  - `EDCA-TLS-024`: qualified the NIS2 Implementing Regulation and CISA BOD 18-01 scope; clarified that neither mandates DANE specifically.
+  - `EDCA-IAC-007` and `EDCA-IAC-011`: labeled the retained AA21-062A reference as archived and replaced the hybrid-app citation with CISA ED 25-02.
+  - `EDCA-MON-002`: updated the CIS Windows Server 2019 benchmark reference to v5.0.1.
+  - `EDCA-DATA-011`, `EDCA-DATA-012`, `EDCA-DATA-013`, and `EDCA-DATA-018`: added the ANSSI 2026 cryptographic mechanisms recommendations and algorithm-selection guide as supplementary guidance.
+  - `EDCA-SEC-045`: updated the kernel-mode driver reference to the December 2026 ISM edition.
+  - Updated README framework references for CIS Windows Server 2019 v5.0.1, the December 2026 ISM, and ANSSI March 2026 cryptography guidance; clarified CISA directive and NIS2 applicability.
+
 ## v1.0.2.1
 
 - Fixed `EDCA-MON-017` collection to read resource names from Exchange diagnostic XML attributes.
+- Updated `EDCA-SEC-008` remediation guidance to use the appropriate fsutil command for NTFS or ReFS volumes.
 
 ## v1.0.2.0
 

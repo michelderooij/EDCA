@@ -21,8 +21,8 @@
       "url": "https://aka.ms/HC-ExchangeHybridApplication"
     },
     {
-      "name": "CISA AA21-062A: Mitigate Microsoft Exchange Server Vulnerabilities - use a dedicated hybrid application identity to avoid over-privileged EvoSTS AuthServer",
-      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-062a"
+      "name": "CISA ED 25-02 (2025): federal agencies with Exchange hybrid environments must transition to the dedicated Exchange hybrid application",
+      "url": "https://www.cisa.gov/news-events/directives/ed-25-02-mitigate-microsoft-exchange-vulnerability"
     }
   ],
   "remediation": {

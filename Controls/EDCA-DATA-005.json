@@ -23,6 +23,10 @@
       "url": "https://learn.microsoft.com/windows-server/security/tls/tls-registry-settings"
     },
     {
+      "name": "NCSC-NL TLS Guidelines 2026-12 v1.0 §3.2 - Protocol versions",
+      "url": "https://www.ncsc.nl/api/media/sites/default/files/TLS%20guidelines%202026-12%20NL%20v1.0.pdf"
+    },
+    {
       "name": "ENISA / NIS2 Directive (EU) 2022/2555 - Article 21(2)(h): cryptography and encryption policies - Section 9, 6.7, 6.3, 6.6",
       "url": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj"
     },

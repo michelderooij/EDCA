@@ -1,7 +1,7 @@
 {
   "id": "EDCA-SEC-038",
   "title": "Exchange has the most current approved update installed",
-  "description": "Exchange MUST have the most current, approved Cumulative Update installed. Running an outdated build exposes the server to known, published security vulnerabilities. Exchange Cumulative Updates must be applied within the DoD-defined timeframe after release. This applies to Exchange 2019, Exchange SE, and Exchange 2016. Note: Exchange 2016 reached end of mainstream support in October 2025, with CU23 as the terminal build; Exchange 2016 organizations must have CU23 installed and should plan migration to Exchange 2019, Exchange SE, or Exchange Online.",
+  "description": "Exchange MUST have the most current, approved Cumulative Update and applicable security updates installed while supported. Running an outdated build exposes the server to known, published security vulnerabilities. Apply updates within the timeframe required by the applicable security policy and risk. This control assesses update currency only; it does not make an unsupported Exchange product line supported. Exchange Server 2016 and 2019 reached end of support on October 14, 2025. Microsoft no longer provides security fixes for either version. Organizations should migrate to Exchange Server SE or another supported solution.",
   "verify": true,
   "subject": "Server",
   "category": "Platform Security",
@@ -32,6 +32,10 @@
       "url": "https://learn.microsoft.com/exchange/new-features/build-numbers-and-release-dates"
     },
     {
+      "name": "Exchange Server 2019 and 2016 End of Support: migrate to Exchange Server SE",
+      "url": "https://learn.microsoft.com/en-us/troubleshoot/exchange/administration/exchange-2019-2016-end-of-support"
+    },
+    {
       "name": "ANSSI - Mise en œuvre sécurisée d'un serveur Windows membre AD DS (2025)",
       "url": "https://messervices.cyber.gouv.fr/guides/mise-en-oeuvre-securisee-dun-serveur-windows"
     },
@@ -46,10 +50,10 @@
   ],
   "remediation": {
     "automatable": false,
-    "description": "Install the latest approved Cumulative Update for the installed Exchange Server version.",
+    "description": "Keep Exchange Server SE on the latest approved Cumulative Update and applicable security updates. For Exchange Server 2016 or 2019, prioritize migration to Exchange Server SE or another supported solution; installing a terminal update does not restore vendor support.",
     "scriptTemplate": "# Check current Exchange build for all servers\r\nGet-ExchangeServer | Select-Object Name, AdminDisplayVersion, Edition"
   },
-  "considerations": "Always test Cumulative Update installations in a non-production environment first. Review the Microsoft Exchange Team Blog for known issues before applying. Exchange 2016 reached end of mainstream support in October 2025; CU23 is the final build -- Exchange 2016 organizations should prioritize migration.",
+  "considerations": "Always test Cumulative Update installations in a non-production environment first. Review the Microsoft Exchange Team Blog for known issues before applying. Exchange Server 2016 and 2019 no longer receive Microsoft security fixes.",
   "roles": [
     "Mailbox",
     "Edge"

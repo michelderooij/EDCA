@@ -25,7 +25,7 @@
       "url": "https://learn.microsoft.com/exchange/architecture/client-access/kerberos-auth-for-load-balanced-client-access#configure-and-then-verify-configuration-of-the-asa-credential-on-each-server-running-client-access-services"
     },
     {
-      "name": "CISA AA21-062A: Mitigate Microsoft Exchange Server Vulnerabilities - use Kerberos (Alternate Service Account) rather than NTLM for load-balanced Client Access authentication",
+      "name": "CISA AA21-062A (archived, 2021): historical guidance to use Kerberos (Alternate Service Account) rather than NTLM for load-balanced Client Access authentication",
       "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-062a"
     },
     {

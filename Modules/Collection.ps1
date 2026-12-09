@@ -3572,7 +3572,7 @@ function Get-EDCAServerInventory {
                 }
                 $dheBeforeEcdhe = @()
                 if ($firstEcdheIndex -gt 0) {
-                    $dheBeforeEcdhe = @($tls12Suites[0..($firstEcdheIndex - 1)] | Where-Object { $_.Name -match '\bDHE\b' -and $_.Name -notmatch 'ECDHE' } | Select-Object -ExpandProperty Name)
+                    $dheBeforeEcdhe = @($tls12Suites[0..($firstEcdheIndex - 1)] | Where-Object { $_.Name -match '(?<![A-Z])DHE(?![A-Z])' -and $_.Name -notmatch 'ECDHE' } | Select-Object -ExpandProperty Name)
                 }
                 $cipherSuiteOrder = [pscustomobject]@{
                     QuerySucceeded = $true

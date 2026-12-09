@@ -143,7 +143,7 @@ function Format-EDCAEvidenceWithElements {
     return ($lines -join "`n")
 }
 
-function Test-EDCAIsTls13SupportedOs {
+function Test-EDCAIsTls13Supported {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
@@ -172,12 +172,66 @@ function Test-EDCAIsTls13SupportedOs {
         }
     }
 
-    # TLS 1.3 support is available on newer Windows Server builds (Server 2022+ baseline).
-    $isSupported = ($osVersion.Major -gt 10) -or (($osVersion.Major -eq 10) -and ($osVersion.Build -ge 20348))
+    if ($osVersion.Major -ne 10 -or $osVersion.Build -notin @(20348, 26100)) {
+        return [pscustomobject]@{
+            IsSupported = $false
+            IsKnown     = $true
+            Evidence    = ('Windows Server build {0} is outside the documented TLS 1.3 support baseline (2022/2025).' -f $osVersion.Build)
+        }
+    }
+
+    $productLine = Get-EDCAProductLineFromServerData -Server $Server
+    if ($productLine -notin @('Exchange2019', 'ExchangeSE')) {
+        if ($productLine -eq 'Unknown') {
+            return [pscustomobject]@{
+                IsSupported = $false
+                IsKnown     = $false
+                Evidence    = 'Exchange product line is unavailable; TLS 1.3 Exchange applicability cannot be established.'
+            }
+        }
+
+        return [pscustomobject]@{
+            IsSupported = $false
+            IsKnown     = $true
+            Evidence    = ('Exchange product line {0} is outside the documented TLS 1.3 support scope.' -f $productLine)
+        }
+    }
+
+    $buildNumber = ''
+    if (($Server.PSObject.Properties.Name -contains 'Exchange') -and
+        ($Server.Exchange.PSObject.Properties.Name -contains 'BuildNumber')) {
+        $buildNumber = [string]$Server.Exchange.BuildNumber
+    }
+
+    $exchangeBuild = $null
+    if (-not [System.Version]::TryParse($buildNumber, [ref]$exchangeBuild)) {
+        return [pscustomobject]@{
+            IsSupported = $false
+            IsKnown     = $false
+            Evidence    = ('Exchange build number unavailable or malformed: {0}' -f $buildNumber)
+        }
+    }
+
+    $minimumExchangeBuild = if ($productLine -eq 'ExchangeSE') {
+        [version]'15.2.2562.0'
+    }
+    else {
+        [version]'15.2.1748.0'
+    }
+    if ($exchangeBuild -lt $minimumExchangeBuild) {
+        return [pscustomobject]@{
+            IsSupported = $false
+            IsKnown     = $true
+            Evidence    = ('Exchange build {0} is below the TLS 1.3 support baseline {1} for {2}.' -f
+                $exchangeBuild, $minimumExchangeBuild, $productLine)
+        }
+    }
+
     return [pscustomobject]@{
-        IsSupported = $isSupported
+        IsSupported = $true
         IsKnown     = $true
-        Evidence    = ('OS version: {0}; TLS 1.3 supported baseline: build 20348+' -f $osVersionText)
+        Evidence    = ('Exchange product line/build: {0} {1}; Windows Server version: {2}; Microsoft documents TLS 1.3 for Exchange 2019 CU15 or later and Exchange SE, both on Windows Server 2022/2025, except SMTP.' -f
+            $productLine, $exchangeBuild, $osVersionText)
     }
 }
 
@@ -4816,14 +4870,14 @@ function Test-EDCAControl {
                 }
             }
             'EDCA-DATA-007' {
-                $tls13Support = Test-EDCAIsTls13SupportedOs -Server $server
+                $tls13Support = Test-EDCAIsTls13Supported -Server $server
                 if (-not $tls13Support.IsKnown) {
                     $status = 'Unknown'
                     $evidence = ('TLS 1.3 applicability unknown. {0}' -f $tls13Support.Evidence)
                 }
                 elseif (-not $tls13Support.IsSupported) {
                     $status = 'Skipped'
-                    $evidence = ('TLS 1.3 not applicable on this OS baseline. {0}' -f $tls13Support.Evidence)
+                    $evidence = ('TLS 1.3 not applicable for this Exchange/OS combination. {0}' -f $tls13Support.Evidence)
                 }
                 else {
                     $tls13Enabled = $null
@@ -4837,12 +4891,12 @@ function Test-EDCAControl {
 
                     if ($null -eq $tls13Enabled) {
                         $status = 'Unknown'
-                        $evidence = ('TLS 1.3 state unavailable on supported OS. Evidence source: {0}. {1}' -f $tls13Source, $tls13Support.Evidence)
+                        $evidence = ('TLS 1.3 state unavailable for supported Exchange/OS combination. Evidence source: {0}. {1}' -f $tls13Source, $tls13Support.Evidence)
                     }
                     else {
-                        $status = if ([bool]$tls13Enabled) { 'Fail' } else { 'Pass' }
+                        $status = if ([bool]$tls13Enabled) { 'Pass' } else { 'Fail' }
                         $evidence = ('TLS 1.3 is {0}; evidence source: {1}; {2}' -f
-                            (Get-EDCAStateDescriptor -Value ([bool]$tls13Enabled) -Expectation 'Disabled'),
+                            (Get-EDCAStateDescriptor -Value ([bool]$tls13Enabled) -Expectation 'Enabled'),
                             $tls13Source,
                             $tls13Support.Evidence)
                     }
@@ -7529,8 +7583,20 @@ function Test-EDCAControl {
                 }
                 else {
                     $nonPfs = @($cipherSuiteOrder.NonPfsSuites)
-                    $dheFirst = @($cipherSuiteOrder.DheBeforeEcdhe)
-                    $total = @($cipherSuiteOrder.Tls12Suites).Count
+                    $tls12Suites = @($cipherSuiteOrder.Tls12Suites)
+                    $dheSuites = @($tls12Suites | Where-Object { [string]$_ -match '(?<![A-Z])DHE(?![A-Z])' })
+                    $firstEcdheIndex = -1
+                    for ($suiteIndex = 0; $suiteIndex -lt $tls12Suites.Count; $suiteIndex++) {
+                        if ([string]$tls12Suites[$suiteIndex] -match 'ECDHE') {
+                            $firstEcdheIndex = $suiteIndex
+                            break
+                        }
+                    }
+                    $dheFirst = @()
+                    if ($firstEcdheIndex -gt 0) {
+                        $dheFirst = @($tls12Suites[0..($firstEcdheIndex - 1)] | Where-Object { [string]$_ -match '(?<![A-Z])DHE(?![A-Z])' })
+                    }
+                    $total = $tls12Suites.Count
                     if ($nonPfs.Count -gt 0) {
                         $status = 'Fail'
                         $evidence = Format-EDCAEvidenceWithElements -Summary ('{0} of {1} active TLS 1.2 cipher suite(s) lack forward secrecy (no ECDHE/DHE key exchange).' -f $nonPfs.Count, $total) -Elements $nonPfs
@@ -7539,9 +7605,13 @@ function Test-EDCAControl {
                         $status = 'Fail'
                         $evidence = Format-EDCAEvidenceWithElements -Summary ('{0} DHE cipher suite(s) appear before the first ECDHE suite; ECDHE suites must be prioritised over DHE.' -f $dheFirst.Count) -Elements $dheFirst
                     }
+                    elseif ($dheSuites.Count -gt 0) {
+                        $status = 'Warning'
+                        $evidence = Format-EDCAEvidenceWithElements -Summary ('{0} DHE cipher suite(s) remain enabled. NCSC-NL TLS Guidelines 2026-12 rate DHE key exchange as To be phased out.' -f $dheSuites.Count) -Elements $dheSuites
+                    }
                     else {
                         $status = 'Pass'
-                        $evidence = ('All {0} active TLS 1.2 cipher suites provide forward secrecy and ECDHE suites are prioritised over DHE suites.' -f $total)
+                        $evidence = ('All {0} active TLS 1.2 cipher suites provide forward secrecy; no DHE suites remain enabled.' -f $total)
                     }
                 }
             }
@@ -9181,7 +9251,7 @@ function Test-EDCAControl {
     elseif ($hasUnknown) {
         'Unknown'
     }
-    elseif ($Control.id -eq 'EDCA-SEC-047' -and @($nonSkipped | Where-Object { $_.Status -eq 'Warning' }).Count -gt 0) {
+    elseif ($Control.id -in @('EDCA-SEC-047', 'EDCA-DATA-018') -and @($nonSkipped | Where-Object { $_.Status -eq 'Warning' }).Count -gt 0) {
         'Warning'
     }
     else {

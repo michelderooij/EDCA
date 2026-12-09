@@ -13,8 +13,8 @@
   ],
   "references": [
     {
-      "name": "ISM September 2026 - ISM-2127 and ISM-2128, kernel-mode driver restrictions",
-      "url": "https://www.cyber.gov.au/resources-business-and-government/essential-cyber-security/ism/cyber-security-guidelines/guidelines-for-system-hardening"
+      "name": "ISM December 2026 - ISM-2127 and ISM-2128, kernel-mode driver restrictions",
+      "url": "https://www.cyber.gov.au/ism/2026-12/guidelines-for-system-hardening"
     },
     {
       "name": "Microsoft vulnerable driver blocklist",

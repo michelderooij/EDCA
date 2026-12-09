@@ -1,7 +1,7 @@
 {
   "id": "EDCA-DATA-013",
   "title": "Non-forward-secret key exchange (PKCS / static RSA) is explicitly disabled",
-  "description": "The PKCS (static RSA) key exchange algorithm MUST be disabled in the Windows SCHANNEL registry. Static RSA key exchange does not provide forward secrecy: if the server private key is later compromised, all past sessions can be decrypted. Disabling PKCS in SCHANNEL forces the use of ephemeral (DHE/ECDHE) key exchange algorithms.",
+  "description": "The PKCS (static RSA) key exchange algorithm MUST be disabled in the Windows SCHANNEL registry. Static RSA key exchange does not provide forward secrecy: if the server private key is later compromised, all past sessions can be decrypted. Disabling PKCS in SCHANNEL forces ephemeral key exchange; DHE suites are a transition option that the NCSC-NL 2026 guideline rates To be phased out.",
   "verify": true,
   "subject": "Server",
   "category": "Data Security",
@@ -16,8 +16,8 @@
   ],
   "references": [
     {
-      "name": "NCSC TLS-Richtlijnen 2025 §3.3.3 - Sleuteluitwisseling",
-      "url": "https://www.ncsc.nl/transport-layer-security/ICT-beveiligingsrichtlijnen-voor-TLS"
+      "name": "NCSC-NL TLS Guidelines 2026-12 v1.0 §3.4 - Key exchange",
+      "url": "https://www.ncsc.nl/api/media/sites/default/files/TLS%20guidelines%202026-12%20NL%20v1.0.pdf"
     },
     {
       "name": "Microsoft - How to restrict the use of certain cryptographic algorithms in Schannel",
@@ -42,6 +42,14 @@
     {
       "name": "ISM: Guidelines for Cryptography (ISM-1372, ISM-1373, ISM-1453)",
       "url": "https://www.cyber.gov.au/resources-business-and-government/essential-cyber-security/ism/cyber-security-guidelines/guidelines-for-cryptography"
+    },
+    {
+      "name": "ANSSI - Règles et recommandations concernant le choix et le dimensionnement des mécanismes cryptographiques (v3.00, 2026)",
+      "url": "https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-mecanismes-crypto-3.00.pdf"
+    },
+    {
+      "name": "ANSSI - Guide de sélection d'algorithmes cryptographiques (v1.0, 2026)",
+      "url": "https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-selection_crypto-1.0.pdf"
     }
   ],
   "remediation": {
@@ -49,7 +57,7 @@
     "description": "Explicitly disable the PKCS key exchange algorithm by setting the DWORD registry value Enabled=0 under SCHANNEL\\KeyExchangeAlgorithms\\PKCS. A system restart is required for the changes to take effect.",
     "scriptTemplate": "# Disable the non-forward-secret PKCS (static RSA) key exchange algorithm in SCHANNEL.\n# Run on each Exchange / Windows server. Requires a restart to take effect.\n\n$path = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\KeyExchangeAlgorithms\\PKCS'\nif (-not (Test-Path -Path $path)) {\n    New-Item -Path $path -Force | Out-Null\n}\nSet-ItemProperty -Path $path -Name 'Enabled' -Type DWord -Value 0\nWrite-Host 'PKCS key exchange disabled. Restart the server for the changes to take effect.'"
   },
-  "considerations": "Disabling non-forward-secret key exchange (PKCS/static RSA) removes cipher suites that do not provide forward secrecy from TLS negotiation. This improves security by ensuring session keys cannot be decrypted retroactively if the server private key is compromised. Legacy clients or SMTP partners that only support RSA key exchange may be unable to establish TLS sessions after this change.",
+  "considerations": "Disabling non-forward-secret key exchange (PKCS/static RSA) removes cipher suites that do not provide forward secrecy from TLS negotiation. This check does not establish which key-exchange group is negotiated and cannot verify hybrid post-quantum key exchange such as X25519MLKEM768. Legacy clients or SMTP partners that only support RSA key exchange may be unable to establish TLS sessions after this change.",
   "roles": [
     "Mailbox",
     "Edge"

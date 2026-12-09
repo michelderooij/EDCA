@@ -17,6 +17,10 @@
       "url": "https://www.rfc-editor.org/rfc/rfc8460"
     },
     {
+      "name": "NCSC-NL TLS Guidelines 2026-12 v1.0 §5.3 - SMTP profile",
+      "url": "https://www.ncsc.nl/api/media/sites/default/files/TLS%20guidelines%202026-12%20NL%20v1.0.pdf"
+    },
+    {
       "name": "BSI IT-Grundschutz Kompendium 2023 - APP.5.3.A13: TLS-Reporting (Standard, erhöhter Schutzbedarf)",
       "url": "https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/IT-GS-Kompendium_Einzel_PDFs_2023/06_APP_Anwendungen/APP_5_3_Allgemeiner_E-Mail-Client_und_-Server_Edition_2023.pdf?__blob=publicationFile"
     }

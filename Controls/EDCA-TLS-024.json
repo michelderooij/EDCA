@@ -18,15 +18,19 @@
       "url": "https://www.rfc-editor.org/rfc/rfc7672"
     },
     {
+      "name": "NCSC-NL TLS Guidelines 2026-12 v1.0 §3.7.10 and §5.3 - DANE and SMTP profile",
+      "url": "https://www.ncsc.nl/api/media/sites/default/files/TLS%20guidelines%202026-12%20NL%20v1.0.pdf"
+    },
+    {
       "name": "ENISA / NIS2 Directive (EU) 2022/2555 - Article 21(2)(h): cryptography and encryption policies - Section 9, 6.7, 6.3, 6.6",
       "url": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj"
     },
     {
-      "name": "Commission Implementing Regulation (EU) 2024/2690 - Annex, Sections 9, 6.7, 6.3, 6.6 (technical requirements for NIS2 Article 21(2))",
+      "name": "Commission Implementing Regulation (EU) 2024/2690 - Annex, Sections 9, 6.7, 6.3, 6.6 (technical requirements for covered entity categories)",
       "url": "https://eur-lex.europa.eu/eli/reg_impl/2024/2690/oj"
     },
     {
-      "name": "CISA BOD 18-01 (2017): Enhance Email and Web Security - enforce SMTP encryption for email transport",
+      "name": "CISA BOD 18-01 (2017): federal agency requirement to offer STARTTLS; does not require DANE",
       "url": "https://www.cisa.gov/binding-operational-directive-18-01"
     },
     {
@@ -39,7 +43,7 @@
     "description": "Publish TLSA records for all MX targets and maintain DNSSEC-signed DNS zones for DANE trust validation.",
     "scriptTemplate": "# DNS change required: publish TLSA records at _25._tcp.<mx-host> and ensure DNSSEC chain of trust."
   },
-  "considerations": "DANE requires DNSSEC to be enabled on the MX domain and TLSA records published in DNS. Many DNS providers do not support DNSSEC/DANE. Verify that your external DNS provider supports these features before attempting implementation. Incorrect TLSA records will cause legitimate inbound mail to be rejected by DANE-validating sending servers.",
+  "considerations": "DANE requires DNSSEC to be enabled on the MX domain and TLSA records published in DNS. The NCSC-NL TLS Guidelines 2026-12 discuss DANE in the SMTP profile; configuring DANE is an EDCA best-practice applicability choice, not a DANE-specific mandate in NIS2 Article 21(2)(h), Implementing Regulation (EU) 2024/2690, or CISA BOD 18-01. The Implementing Regulation's technical requirements apply to its specified entity categories, and BOD 18-01 directs federal agencies to offer STARTTLS. Many DNS providers do not support DNSSEC/DANE. Verify that your external DNS provider supports these features before attempting implementation. Incorrect TLSA records will cause legitimate inbound mail to be rejected by DANE-validating sending servers.",
   "roles": [
     "Mailbox"
   ]
