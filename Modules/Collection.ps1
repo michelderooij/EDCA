@@ -3664,13 +3664,14 @@ function Get-EDCAServerInventory {
         }
 
         $visualCRedistributableEntries = @()
+        $visualCQuerySucceeded = $false
         try {
             $uninstallRegistryPaths = @(
                 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
                 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
             )
             foreach ($uninstallRegistryPath in $uninstallRegistryPaths) {
-                foreach ($package in @(Get-ItemProperty -Path $uninstallRegistryPath -ErrorAction SilentlyContinue)) {
+                foreach ($package in @(Get-ItemProperty -Path $uninstallRegistryPath -ErrorAction Stop)) {
                     if (-not ($package.PSObject.Properties.Name -contains 'DisplayName')) {
                         continue
                     }
@@ -3691,6 +3692,9 @@ function Get-EDCAServerInventory {
                     elseif ($displayName -match '2013') {
                         $year = 2013
                     }
+                    elseif ($displayName -match '2015|2017|2019|2022|2026') {
+                        $year = 2015
+                    }
 
                     if ($null -eq $year) {
                         continue
@@ -3710,14 +3714,81 @@ function Get-EDCAServerInventory {
                     }
                 }
             }
+            $visualCQuerySucceeded = $true
         }
         catch {
+            $exchangeInfo.CollectionWarnings += ('Visual C++ inventory collection failed: {0}' -f $_.Exception.Message)
         }
 
         $visualCRedistributable = [pscustomobject]@{
             Entries    = @($visualCRedistributableEntries)
+            QuerySucceeded = $visualCQuerySucceeded
             Has2012x64 = (@($visualCRedistributableEntries | Where-Object { $_.Year -eq 2012 -and $_.Architecture -eq 'x64' }).Count -gt 0)
             Has2013x64 = (@($visualCRedistributableEntries | Where-Object { $_.Year -eq 2013 -and $_.Architecture -eq 'x64' }).Count -gt 0)
+            HasV14x64  = (@($visualCRedistributableEntries | Where-Object { $_.Year -eq 2015 -and $_.Architecture -eq 'x64' }).Count -gt 0)
+        }
+
+        $asrRuleAction = $null
+        $asrQuerySucceeded = $false
+        $defenderActive = $null
+        if (Get-Command -Name Get-MpPreference -ErrorAction SilentlyContinue) {
+            try {
+                $mpPreference = Get-MpPreference -ErrorAction Stop
+                $ruleIds = @($mpPreference.AttackSurfaceReductionRules_Ids)
+                $ruleActions = @($mpPreference.AttackSurfaceReductionRules_Actions)
+                $ruleIndex = -1
+                for ($i = 0; $i -lt $ruleIds.Count; $i++) {
+                    if ([string]$ruleIds[$i] -ieq 'a8f5898e-1dc8-49a9-9878-85004b8a61e6') {
+                        $ruleIndex = $i
+                        break
+                    }
+                }
+                if ($ruleIndex -ge 0 -and $ruleIndex -lt $ruleActions.Count) {
+                    $asrRuleAction = [string]$ruleActions[$ruleIndex]
+                }
+                elseif ($ruleIndex -ge 0) {
+                    throw 'ASR rule action is missing from Defender preferences.'
+                }
+                $asrQuerySucceeded = $true
+            }
+            catch {
+                $exchangeInfo.CollectionWarnings += ('Defender ASR preference collection failed: {0}' -f $_.Exception.Message)
+            }
+        }
+        if (Get-Command -Name Get-MpComputerStatus -ErrorAction SilentlyContinue) {
+            try {
+                $mpStatus = Get-MpComputerStatus -ErrorAction Stop
+                if ($mpStatus.PSObject.Properties.Name -contains 'AMRunningMode') {
+                    $defenderActive = ([string]$mpStatus.AMRunningMode -eq 'Normal')
+                }
+            }
+            catch {
+                $exchangeInfo.CollectionWarnings += ('Defender status collection failed: {0}' -f $_.Exception.Message)
+            }
+        }
+        $bootIntegrityOptions = $null
+        try {
+            $bootOutput = @(& bcdedit.exe /enum '{current}' 2>&1)
+            if ($LASTEXITCODE -ne 0) {
+                throw ('bcdedit exited with code {0}: {1}' -f $LASTEXITCODE, ($bootOutput -join ' '))
+            }
+            $bootIntegrityOptions = @($bootOutput | Where-Object { [string]$_ -match '^\s*(testsigning|nointegritychecks)\s+' } | ForEach-Object { [string]$_ })
+        }
+        catch {
+            $exchangeInfo.CollectionWarnings += ('Boot integrity option collection failed: {0}' -f $_.Exception.Message)
+        }
+        $driverBlocklistSetting = $null
+        try {
+            $ciPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config'
+            if (Test-Path -LiteralPath $ciPath) {
+                $ciConfig = Get-ItemProperty -LiteralPath $ciPath -ErrorAction Stop
+                if ($ciConfig.PSObject.Properties.Name -contains 'VulnerableDriverBlocklistEnable') {
+                    $driverBlocklistSetting = $ciConfig.VulnerableDriverBlocklistEnable
+                }
+            }
+        }
+        catch {
+            $exchangeInfo.CollectionWarnings += ('Vulnerable-driver blocklist setting collection failed: {0}' -f $_.Exception.Message)
         }
 
         $exchangeComputerMembership = [pscustomobject]@{
@@ -3910,6 +3981,13 @@ function Get-EDCAServerInventory {
             NumberOfProcessorSockets  = $socketCount
             NumberOfCores             = $coreCount
             NumberOfLogicalProcessors = [int]$cs.NumberOfLogicalProcessors
+            DefenderAsrWebshell       = [pscustomobject]@{
+                QuerySucceeded = $asrQuerySucceeded
+                Action         = $asrRuleAction
+                DefenderActive = $defenderActive
+            }
+            BootIntegrityOptions      = $bootIntegrityOptions
+            VulnerableDriverBlocklistSetting = $driverBlocklistSetting
             ExecutionPolicy           = [string](Get-ExecutionPolicy -Scope LocalMachine)
             PowerPlan                 = [pscustomobject]@{
                 ActiveSchemeGuid   = $activePowerPlanGuid
@@ -6842,6 +6920,7 @@ function Get-EDCAOrganizationInventory {
         CustomerFeedbackEnabled            = $null
         MaxRecipientEnvelopeLimit          = $null
         UpnPrimarySmtpMismatchCount        = $null
+        SharedMailboxTypeMismatchCount     = $null
         AcceptedDomains                    = @()
         AcceptedDomainDetails              = @()
         AcceptedDomainRecordCount          = $null
@@ -6959,6 +7038,11 @@ function Get-EDCAOrganizationInventory {
                 -not [string]::Equals([string]$_.UserPrincipalName, [string]$_.WindowsEmailAddress, [System.StringComparison]::OrdinalIgnoreCase)
             })
         $organization.UpnPrimarySmtpMismatchCount = $mismatchedUpn.Count
+        $organization.SharedMailboxTypeMismatchCount = @($orgMailboxes | Where-Object {
+                $_.RecipientTypeDetails -ne 'UserMailbox' -and
+                ($_.PSObject.Properties.Name -contains 'AccountDisabled') -and
+                -not [bool]$_.AccountDisabled
+            }).Count
     }
     catch {
         $organization.CollectionWarnings += ('Get-Mailbox (UPN/SMTP check) failed: ' + $_.Exception.Message)

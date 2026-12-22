@@ -866,13 +866,35 @@ function Test-EDCAControl {
         [pscustomobject]$CollectionData
     )
 
-    if ($Control.id -in @('EDCA-MON-001', 'EDCA-IAC-001', 'EDCA-DATA-002', 'EDCA-IAC-004', 'EDCA-IAC-008', 'EDCA-SEC-032', 'EDCA-TLS-026', 'EDCA-TLS-023', 'EDCA-TLS-025', 'EDCA-TLS-024', 'EDCA-TLS-027', 'EDCA-TLS-028', 'EDCA-TLS-029', 'EDCA-SEC-004', 'EDCA-SEC-003', 'EDCA-SEC-005', 'EDCA-TLS-003', 'EDCA-IAC-011', 'EDCA-GOV-004', 'EDCA-IAC-009', 'EDCA-IAC-010', 'EDCA-TLS-004', 'EDCA-TLS-005', 'EDCA-TLS-006', 'EDCA-TLS-007', 'EDCA-TLS-008', 'EDCA-TLS-009', 'EDCA-MON-008', 'EDCA-TLS-010', 'EDCA-TLS-011', 'EDCA-TLS-014', 'EDCA-IAC-014', 'EDCA-IAC-015', 'EDCA-IAC-016', 'EDCA-IAC-017', 'EDCA-IAC-018', 'EDCA-IAC-019', 'EDCA-IAC-020', 'EDCA-IAC-021', 'EDCA-IAC-022', 'EDCA-IAC-023', 'EDCA-IAC-024', 'EDCA-TLS-012', 'EDCA-TLS-018', 'EDCA-TLS-019', 'EDCA-DATA-016', 'EDCA-RES-012', 'EDCA-RES-013', 'EDCA-RES-014', 'EDCA-RES-015', 'EDCA-GOV-009', 'EDCA-PERF-012', 'EDCA-GOV-011', 'EDCA-SEC-036', 'EDCA-IAC-028', 'EDCA-RES-011', 'EDCA-SEC-046')) {
+    if ($Control.id -in @('EDCA-GOV-001', 'EDCA-MON-001', 'EDCA-IAC-001', 'EDCA-DATA-002', 'EDCA-IAC-004', 'EDCA-IAC-008', 'EDCA-SEC-032', 'EDCA-TLS-026', 'EDCA-TLS-023', 'EDCA-TLS-025', 'EDCA-TLS-024', 'EDCA-TLS-027', 'EDCA-TLS-028', 'EDCA-TLS-029', 'EDCA-SEC-004', 'EDCA-SEC-003', 'EDCA-SEC-005', 'EDCA-TLS-003', 'EDCA-IAC-011', 'EDCA-GOV-004', 'EDCA-IAC-009', 'EDCA-IAC-010', 'EDCA-TLS-004', 'EDCA-TLS-005', 'EDCA-TLS-006', 'EDCA-TLS-007', 'EDCA-TLS-008', 'EDCA-TLS-009', 'EDCA-MON-008', 'EDCA-TLS-010', 'EDCA-TLS-011', 'EDCA-TLS-014', 'EDCA-IAC-014', 'EDCA-IAC-015', 'EDCA-IAC-016', 'EDCA-IAC-017', 'EDCA-IAC-018', 'EDCA-IAC-019', 'EDCA-IAC-020', 'EDCA-IAC-021', 'EDCA-IAC-022', 'EDCA-IAC-023', 'EDCA-IAC-024', 'EDCA-TLS-012', 'EDCA-TLS-018', 'EDCA-TLS-019', 'EDCA-DATA-016', 'EDCA-RES-012', 'EDCA-RES-013', 'EDCA-RES-014', 'EDCA-RES-015', 'EDCA-GOV-009', 'EDCA-PERF-012', 'EDCA-GOV-011', 'EDCA-SEC-036', 'EDCA-IAC-028', 'EDCA-RES-011', 'EDCA-SEC-046')) {
         $status = 'Unknown'
         $evidence = ''
         $domainServerResults = $null
         $subjectLabel = 'Organization'
 
         switch ($Control.id) {
+            'EDCA-GOV-001' {
+                $counts = @()
+                if (($CollectionData.PSObject.Properties.Name -contains 'Organization') -and $null -ne $CollectionData.Organization -and
+                    ($CollectionData.Organization.PSObject.Properties.Name -contains 'SharedMailboxTypeMismatchCount') -and
+                    $null -ne $CollectionData.Organization.SharedMailboxTypeMismatchCount) {
+                    $counts = @([int]$CollectionData.Organization.SharedMailboxTypeMismatchCount)
+                }
+                else {
+                    $counts = @($CollectionData.Servers | Where-Object {
+                            ($_.PSObject.Properties.Name -contains 'Exchange') -and $null -ne $_.Exchange -and
+                            ($_.Exchange.PSObject.Properties.Name -contains 'SharedMailboxTypeMismatchCount') -and
+                            $null -ne $_.Exchange.SharedMailboxTypeMismatchCount
+                        } | ForEach-Object { [int]$_.Exchange.SharedMailboxTypeMismatchCount } | Sort-Object -Unique)
+                }
+                if ($counts.Count -eq 1) {
+                    $status = if ($counts[0] -eq 0) { 'Pass' } else { 'Fail' }
+                    $evidence = if ($counts[0] -eq 0) { 'No non-user mailboxes with enabled accounts detected.' } else { ('Non-user mailboxes with enabled accounts: {0}' -f $counts[0]) }
+                }
+                else {
+                    $evidence = if ($counts.Count -gt 1) { 'Mailbox consistency counts disagree between collection sources.' } else { 'Organization mailbox consistency data unavailable.' }
+                }
+            }
             'EDCA-SEC-046' {
                 $acceptedDomainResult = Test-EDCAAcceptedDomainWildcard -CollectionData $CollectionData
                 $status = [string]$acceptedDomainResult.Status
@@ -3557,7 +3579,6 @@ function Test-EDCAControl {
         'EDCA-SEC-021',
         'EDCA-TLS-001',
         'EDCA-SEC-001',
-        'EDCA-GOV-001',
         'EDCA-SEC-020',
         'EDCA-SEC-009',
         'EDCA-SEC-008',
@@ -3653,7 +3674,9 @@ function Test-EDCAControl {
         }
     }
 
-    $subjectLabel = 'Server'
+    $databaseControlIds = @('EDCA-GOV-005', 'EDCA-GOV-006', 'EDCA-GOV-007', 'EDCA-GOV-010', 'EDCA-RES-004', 'EDCA-RES-005', 'EDCA-RES-006', 'EDCA-RES-007', 'EDCA-RES-008', 'EDCA-RES-009', 'EDCA-RES-010')
+    $databaseResults = @()
+    $subjectLabel = if ($Control.id -in $databaseControlIds) { 'Database' } else { 'Server' }
 
     foreach ($server in $CollectionData.Servers) {
         $serverName = ([string]$server.Server -split '\.')[0]
@@ -3712,6 +3735,9 @@ function Test-EDCAControl {
         }
 
         if (($Control.id -in $exchangeOnlyControlIds) -and -not $isExchangeServer) {
+            if ($Control.id -in $databaseControlIds) {
+                continue
+            }
             $serverResults += [pscustomobject]@{
                 Server   = $serverName
                 Status   = 'Skipped'
@@ -4702,17 +4728,6 @@ function Test-EDCAControl {
                     $evidence = 'MAPI/HTTP baseline data unavailable.'
                 }
             }
-            'EDCA-GOV-001' {
-                if (($server.PSObject.Properties.Name -contains 'Exchange') -and ($server.Exchange.PSObject.Properties.Name -contains 'SharedMailboxTypeMismatchCount') -and $null -ne $server.Exchange.SharedMailboxTypeMismatchCount) {
-                    $count = [int]$server.Exchange.SharedMailboxTypeMismatchCount
-                    $status = if ($count -eq 0) { 'Pass' } else { 'Fail' }
-                    $evidence = if ($count -eq 0) { 'Compliant — no non-user mailboxes with enabled accounts detected.' } else { ('Non-user mailboxes with enabled accounts: {0}' -f $count) }
-                }
-                else {
-                    $status = 'Unknown'
-                    $evidence = 'Mailbox type consistency data unavailable.'
-                }
-            }
             'EDCA-SEC-020' {
                 if (($server.PSObject.Properties.Name -contains 'Exchange') -and ($server.Exchange.PSObject.Properties.Name -contains 'OwaDownloadDomainsConfigured') -and $null -ne $server.Exchange.OwaDownloadDomainsConfigured) {
                     $configured = [bool]$server.Exchange.OwaDownloadDomainsConfigured
@@ -5559,24 +5574,110 @@ function Test-EDCAControl {
                     $vcRedistributable = $server.Exchange.VisualCRedistributable
                 }
 
-                if ($null -eq $vcRedistributable) {
+                if ($null -eq $vcRedistributable -or (($vcRedistributable.PSObject.Properties.Name -contains 'QuerySucceeded') -and -not $vcRedistributable.QuerySucceeded)) {
                     $status = 'Unknown'
                     $evidence = 'Visual C++ redistributable telemetry unavailable.'
                 }
                 else {
+                    $productLine = Get-EDCAProductLineFromServerData -Server $server
+                    $build = $null
+                    $buildText = if ($server.Exchange.PSObject.Properties.Name -contains 'BuildNumber') { [string]$server.Exchange.BuildNumber } else { '' }
+                    if ($productLine -eq 'Unknown' -or ($productLine -eq 'ExchangeSE' -and -not [version]::TryParse($buildText, [ref]$build))) {
+                        $status = 'Unknown'
+                        $evidence = 'Exchange product line or build is unavailable; Visual C++ requirements cannot be determined.'
+                        break
+                    }
+                    if ($productLine -eq 'ExchangeSE' -and $build -ge [version]'15.2.2956.4') {
+                        if (-not ($vcRedistributable.PSObject.Properties.Name -contains 'HasV14x64')) {
+                            $status = 'Unknown'
+                            $evidence = 'Visual C++ v14 telemetry unavailable; collect the server again.'
+                            break
+                        }
+                        if (-not [bool]$vcRedistributable.HasV14x64) {
+                            $status = 'Fail'
+                            $evidence = 'Missing Visual C++ v14 x64 runtime required by Exchange SE CU1.'
+                            break
+                        }
+                        $entries = if ($vcRedistributable.PSObject.Properties.Name -contains 'Entries') { @($vcRedistributable.Entries) } else { @() }
+                        $versions = @($entries | Where-Object { $_.Year -eq 2015 -and $_.Architecture -eq 'x64' } | ForEach-Object {
+                                $parsedVersion = $null
+                                if ([version]::TryParse([string]$_.DisplayVersion, [ref]$parsedVersion) -and $parsedVersion.Build -ge 0) {
+                                    [version]::new($parsedVersion.Major, $parsedVersion.Minor, $parsedVersion.Build, [math]::Max(0, $parsedVersion.Revision))
+                                }
+                            } | Sort-Object -Descending)
+                        if ($versions.Count -eq 0) {
+                            $status = 'Unknown'
+                            $evidence = 'Visual C++ v14 x64 is installed, but its version is unavailable.'
+                        }
+                        elseif ($versions[0] -lt [version]'14.52.37025.0') {
+                            $status = 'Warning'
+                            $evidence = ('Visual C++ v14 x64 version {0} is older than the HealthChecker baseline 14.52.37025.0.' -f $versions[0])
+                        }
+                        else {
+                            $status = 'Pass'
+                            $evidence = ('Visual C++ v14 x64 version {0} meets the Exchange SE CU1 baseline.' -f $versions[0])
+                        }
+                        break
+                    }
                     $has2012x64 = ($vcRedistributable.PSObject.Properties.Name -contains 'Has2012x64') -and [bool]$vcRedistributable.Has2012x64
                     $has2013x64 = ($vcRedistributable.PSObject.Properties.Name -contains 'Has2013x64') -and [bool]$vcRedistributable.Has2013x64
-                    $status = if ($has2012x64 -and $has2013x64) { 'Pass' } else { 'Fail' }
+                    $status = if ($has2012x64 -and ($isEdge -or $has2013x64)) { 'Pass' } else { 'Fail' }
                     $summary = ('Visual C++ baseline: 2012 x64 present={0}; 2013 x64 present={1}.' -f $has2012x64, $has2013x64)
                     if ($status -eq 'Fail') {
                         $missing = @()
                         if (-not $has2012x64) { $missing += 'Missing Visual C++ 2012 x64 runtime.' }
-                        if (-not $has2013x64) { $missing += 'Missing Visual C++ 2013 x64 runtime.' }
+                        if (-not $isEdge -and -not $has2013x64) { $missing += 'Missing Visual C++ 2013 x64 runtime.' }
                         $evidence = Format-EDCAEvidenceWithElements -Summary $summary -Elements $missing
                     }
                     else {
-                        $evidence = 'Compliant — Visual C++ 2012 x64 and 2013 x64 redistributables are present.'
+                        $evidence = if ($isEdge) { 'Visual C++ 2012 x64 is present; 2013 is not required on Edge.' } else { 'Visual C++ 2012 x64 and 2013 x64 redistributables are present.' }
                     }
+                }
+            }
+            'EDCA-SEC-044' {
+                $asr = if (($server.PSObject.Properties.Name -contains 'OS') -and $null -ne $server.OS -and
+                    ($server.OS.PSObject.Properties.Name -contains 'DefenderAsrWebshell')) { $server.OS.DefenderAsrWebshell } else { $null }
+                if ($null -eq $asr -or -not ($asr.PSObject.Properties.Name -contains 'QuerySucceeded') -or -not $asr.QuerySucceeded) {
+                    $status = 'Unknown'
+                    $evidence = 'Defender ASR rule preferences are unavailable.'
+                }
+                elseif ($null -eq $asr.Action -or [string]$asr.Action -in @('0', 'Disabled')) {
+                    $status = 'Fail'
+                    $evidence = 'The webshell ASR rule is not enabled in Block mode.'
+                }
+                elseif ([string]$asr.Action -in @('1', 'Enabled', 'Block') -and
+                    ($asr.PSObject.Properties.Name -contains 'DefenderActive') -and $asr.DefenderActive -eq $true) {
+                    $status = 'Pass'
+                    $evidence = 'Defender is active and the webshell ASR rule is configured in Block mode.'
+                }
+                elseif ([string]$asr.Action -in @('1', 'Enabled', 'Block')) {
+                    $status = 'Unknown'
+                    $evidence = 'The webshell ASR rule is configured in Block mode, but active Defender mode could not be confirmed.'
+                }
+                elseif ([string]$asr.Action -in @('2', 'AuditMode', '6', 'Warn')) {
+                    $status = 'Fail'
+                    $evidence = ('The webshell ASR rule action is {0}, not Block.' -f $asr.Action)
+                }
+                else {
+                    $status = 'Unknown'
+                    $evidence = ('Unrecognized webshell ASR rule action: {0}.' -f $asr.Action)
+                }
+            }
+            'EDCA-SEC-045' {
+                $bootOptions = if (($server.PSObject.Properties.Name -contains 'OS') -and $null -ne $server.OS -and
+                    ($server.OS.PSObject.Properties.Name -contains 'BootIntegrityOptions')) { $server.OS.BootIntegrityOptions } else { $null }
+                $enabledOptions = @($bootOptions | Where-Object { [string]$_ -match '^\s*(testsigning|nointegritychecks)\s+(yes|true)\s*$' })
+                if ($enabledOptions.Count -gt 0) {
+                    $status = 'Fail'
+                    $evidence = Format-EDCAEvidenceWithElements -Summary 'An insecure boot integrity option is enabled.' -Elements $enabledOptions
+                }
+                else {
+                    $status = 'Unknown'
+                    $blocklist = if (($server.PSObject.Properties.Name -contains 'OS') -and $null -ne $server.OS -and
+                        ($server.OS.PSObject.Properties.Name -contains 'VulnerableDriverBlocklistSetting') -and $null -ne $server.OS.VulnerableDriverBlocklistSetting) {
+                        ('Configured vulnerable-driver blocklist registry value: {0}. ' -f $server.OS.VulnerableDriverBlocklistSetting)
+                    } else { 'Vulnerable-driver blocklist registry value unavailable. ' }
+                    $evidence = $blocklist + 'Review effective driver-loading privileges, approved drivers, vulnerable-driver protections, and boot integrity options manually; collected settings alone cannot establish compliance.'
                 }
             }
             'EDCA-DATA-004' {
@@ -7151,8 +7252,9 @@ function Test-EDCAControl {
                     $evidence = 'No mailbox database data available for this server.'
                 }
                 elseif ($volumes.Count -eq 0) {
-                    $status = 'Unknown'
-                    $evidence = 'Volume inventory not available; cannot evaluate storage isolation.'
+                    $dbServerResults = @($databases | ForEach-Object {
+                            [pscustomobject]@{ Server = [string]$_.Name; Status = 'Unknown'; Evidence = 'Volume inventory not available; cannot evaluate storage isolation.' }
+                        })
                 }
                 else {
                     # Return the volume whose mount path (Name) is the longest prefix of $Path.
@@ -9247,14 +9349,41 @@ function Test-EDCAControl {
         }
 
         if ($null -ne $dbServerResults) {
-            $serverResults += $dbServerResults
+            foreach ($dbResult in $dbServerResults) {
+                $databaseResults += [pscustomobject]@{
+                    Server = $dbResult.Server
+                    Status = $dbResult.Status
+                    Evidence = $dbResult.Evidence
+                    SourceServer = $serverName
+                }
+            }
         }
         else {
+            if ($Control.id -in $databaseControlIds -and $evidence -match '^No mailbox database') {
+                continue
+            }
             $serverResults += [pscustomobject]@{
                 Server   = $serverName
                 Status   = $status
                 Evidence = $evidence
             }
+        }
+    }
+
+    if ($Control.id -in $databaseControlIds) {
+        foreach ($group in @($databaseResults | Group-Object -Property Server)) {
+            $statuses = @($group.Group | ForEach-Object { $_.Status } | Select-Object -Unique)
+            $dbStatus = if ('Fail' -in $statuses) { 'Fail' } elseif ('Unknown' -in $statuses) { 'Unknown' } elseif ('Warning' -in $statuses) { 'Warning' } else { 'Pass' }
+            $details = @($group.Group | ForEach-Object { '{0}: {1}' -f $_.SourceServer, $_.Evidence } | Select-Object -Unique)
+            $dbEvidence = if ($group.Count -eq 1 -or ($Control.id -ne 'EDCA-RES-008' -and @($group.Group | ForEach-Object { $_.Evidence } | Select-Object -Unique).Count -eq 1)) {
+                [string]$group.Group[0].Evidence
+            } else {
+                Format-EDCAEvidenceWithElements -Summary 'Database observations:' -Elements $details
+            }
+            $serverResults += [pscustomobject]@{ Server = [string]$group.Name; Status = $dbStatus; Evidence = $dbEvidence }
+        }
+        if ($serverResults.Count -eq 0) {
+            $serverResults = @([pscustomobject]@{ Server = 'Database'; Status = 'Unknown'; Evidence = 'No mailbox database data available.' })
         }
     }
 
@@ -9271,7 +9400,7 @@ function Test-EDCAControl {
     elseif ($hasUnknown) {
         'Unknown'
     }
-    elseif ($Control.id -in @('EDCA-SEC-047', 'EDCA-DATA-018') -and @($nonSkipped | Where-Object { $_.Status -eq 'Warning' }).Count -gt 0) {
+    elseif ($Control.id -in @('EDCA-SEC-007', 'EDCA-SEC-047', 'EDCA-DATA-018') -and @($nonSkipped | Where-Object { $_.Status -eq 'Warning' }).Count -gt 0) {
         'Warning'
     }
     else {

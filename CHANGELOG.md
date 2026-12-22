@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.4.1
+
+- Corrected `EDCA-GOV-001` to report one organization result and `EDCA-GOV-005`, `EDCA-GOV-006`, `EDCA-GOV-007`, `EDCA-GOV-010`, and `EDCA-RES-004` through `EDCA-RES-010` to report one result per database, retaining server-specific storage observations.
+- Updated `EDCA-SEC-007` for the Exchange SE CU1 Visual C++ v14 prerequisite and earlier Edge requirements.
+- Implemented `EDCA-SEC-044` Defender ASR evaluation and partial `EDCA-SEC-045` boot-integrity evaluation. Driver authorization and effective blocklist protection still require manual review; these controls remain unscored.
+
 ## v1.0.4.0
 
 - Exchange SE CU1 and TLS update (2026-12-22):
