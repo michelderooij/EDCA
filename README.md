@@ -9,7 +9,7 @@ Note: A blog on usage of the module is located at [https://eightwone.com/2026/04
 
 PowerShell-based tool that collects Exchange on-premises deployment data, evaluates it against best practices and compliance controls, and produces an interactive HTML report ([sample](https://michelderooij.github.io/EDCA/report_sample.html)). Supports Exchange 2016, Exchange 2019, and Exchange SE.
 
-Current module release: **v1.0.3.0** (see [CHANGELOG.md](CHANGELOG.md)).
+Current module release: **v1.0.4.0** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ## Key Features
 
@@ -162,7 +162,7 @@ Best Practice checks include exact wildcard accepted domains, AMSI request-body 
 
 | Framework | Official Reference(s) | Version / Date | Official URL | License |
 |---|---|---|---|---|
-| **Best Practice** | Common best practices for Exchange Server deployments, including [CSS Exchange](https://microsoft.github.io/CSS-Exchange/) and [Exchange Server Preferred Architecture (PA)](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/deployment-ref/preferred-architecture?WT.mc_id=M365-MVP-5000284) guidance | — | — | — |
+| **Best Practice** | Common best practices for Exchange Server deployments, including [CSS Exchange](https://microsoft.github.io/CSS-Exchange/) and [Exchange Server Preferred Architecture (PA)](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/deployment-ref/preferred-architecture?WT.mc_id=M365-MVP-5000284) guidance | HealthChecker release v26.12.15.1842; embedded script 26.12.11.1453 | — | — |
 | **ANSSI** 🇫🇷 | [Mise en œuvre sécurisée d'un serveur Windows](https://messervices.cyber.gouv.fr/guides/mise-en-oeuvre-securisee-dun-serveur-windows)<br>[Recommandations de sécurité relatives à TLS](https://messervices.cyber.gouv.fr/guides/recommandations-de-securite-relatives-tls)<br>[Sécuriser la journalisation dans un environnement Microsoft AD](https://messervices.cyber.gouv.fr/guides/securiser-la-journalisation-dans-un-environnement-microsoft-active-directory)<br>[Transition post-quantique de TLS 1.3](https://messervices.cyber.gouv.fr/guides/Transition-post-quantique-protocole-TLS-1-3)<br>[Mécanismes cryptographiques](https://messervices.cyber.gouv.fr/guides/mecanismes-cryptographiques) | v1.0 · Oct 2025<br>v1.2 · Mar 2020<br>Jan 2022<br>Feb 2026<br>v3.00 and v1.0 · Mar 2026 | [messervices.cyber.gouv.fr](https://messervices.cyber.gouv.fr/) | Free to access |
 | **BSI** 🇩🇪 | [IT-Grundschutz-Kompendium Edition 2023](https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/IT-Grundschutz/IT-Grundschutz-Kompendium/it-grundschutz-kompendium_node.html)<br>Modules: SYS.1.1 · SYS.1.2.3 · APP.2.2 · APP.5.2<br>[BSI Standard 300-1 (Grundschutz++)](https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/BSI_Standards/standard_300-1.html) | Edition 2023 (Feb 2023)<br>BSI Standard 300-1 v1.0 published Oct 2026; certification from 2027<br>Classic IT-Grundschutz certification ends 30 Nov 2031 | [bsi.bund.de](https://www.bsi.bund.de/) | © BSI — free to download |
 | **CIS** 🇺🇸 | [CIS Microsoft Exchange Server 2019 Benchmark](https://www.cisecurity.org/benchmark/microsoft_exchange_server)<br>[CIS Microsoft Windows Server 2019/2022/2025 Benchmarks](https://www.cisecurity.org/benchmark/microsoft_windows_server)<br>[CIS Controls v8.1](https://www.cisecurity.org/controls/v8-1) | v1.0.1<br>v5.0.1 (2019) · v5.1.0 (2022) · v2.1.1 (2025)<br>v8.1 | [cisecurity.org](https://www.cisecurity.org/benchmark/microsoft_exchange_server) | Free, non-commercial use only |
@@ -177,7 +177,7 @@ Commission Implementing Regulation (EU) 2024/2690 specifies technical requiremen
 
 CISA ED 25-02's required actions were due in August 2025. The directive states that it remains in effect until CISA determines that all agencies have completed the required actions or terminates it.
 
-CIS currently lists an Exchange Server 2019 benchmark, with no Exchange SE benchmark. The listed DISA Exchange STIGs cover Exchange 2016 and 2019; these are legacy product-specific references, not evidence that either product remains supported or that the STIGs cover Exchange SE. ANSSI TLS and cryptography guidance is general rather than Exchange-version-specific. The ISM is advisory unless legislation or another lawful direction requires compliance.
+CIS currently lists an Exchange Server 2019 benchmark, with no Exchange SE benchmark. The listed DISA Exchange STIGs cover Exchange 2016 and 2019; these are legacy product-specific references, not evidence that either product remains supported or that the STIGs cover Exchange SE. ANSSI TLS and cryptography guidance is general rather than Exchange-version-specific. The ISM is advisory unless legislation or another lawful direction requires compliance. Exchange SE CU1 supports TLS 1.3 for Exchange protocols, including SMTP, on Windows Server 2022/2025; EDCA-DATA-007 is a Best Practice recommendation, while security-framework mappings retain their existing TLS requirements.
 
 ISM coverage in EDCA is focused on machine-checkable Exchange and Windows hardening controls. Process-only and governance-only ISM controls that cannot be reliably validated from Exchange telemetry are intentionally documented as out of scope for automated evaluation.
 

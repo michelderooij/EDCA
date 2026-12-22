@@ -1,17 +1,14 @@
 {
   "id": "EDCA-DATA-007",
-  "title": "TLS 1.3 is enabled for supported Exchange servers",
-  "description": "Enable TLS 1.3 at the SCHANNEL server level for Exchange Server 2019 CU15 and Exchange Subscription Edition (SE), both when running on Windows Server 2022 or Windows Server 2025. Exchange SMTP does not yet support TLS 1.3; this control applies to supported non-SMTP services such as HTTP/IIS.",
+  "title": "TLS 1.3 is recommended for Exchange SE CU1",
+  "description": "Exchange Server Subscription Edition (SE) CU1 or later SHOULD enable TLS 1.3 at the SCHANNEL server level on Windows Server 2022 or Windows Server 2025. TLS 1.3 is now supported for Exchange protocols, including SMTP. TLS 1.2 remains sufficient for compatibility and mail flow.",
   "verify": true,
   "subject": "Server",
   "category": "Data Security",
   "severity": "Medium",
   "severityWeight": 7,
   "frameworks": [
-    "Best Practice",
-    "NIS2",
-    "ANSSI",
-    "BSI"
+    "Best Practice"
   ],
   "references": [
     {
@@ -23,44 +20,20 @@
       "url": "https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-tls-configuration"
     },
     {
-      "name": "NCSC-NL TLS Guidelines 2026-12 v1.0 §3.2 and §5.3 - TLS profiles (contrast with Exchange exception)",
-      "url": "https://www.ncsc.nl/api/media/sites/default/files/TLS%20guidelines%202026-12%20NL%20v1.0.pdf"
+      "name": "Exchange Server SE CU1 (KB5086984)",
+      "url": "https://support.microsoft.com/en-us/servicing/exchange/server/update/2026/5086984"
     },
     {
-      "name": "ENISA / NIS2 Directive (EU) 2022/2555 - Article 21(2)(h): cryptography and encryption policies - Section 9, 6.7, 6.3, 6.6",
-      "url": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj"
-    },
-    {
-      "name": "Commission Implementing Regulation (EU) 2024/2690 - Annex, Sections 9, 6.7, 6.3, 6.6 (technical requirements for NIS2 Article 21(2))",
-      "url": "https://eur-lex.europa.eu/eli/reg_impl/2024/2690/oj"
-    },
-    {
-      "name": "CIS Microsoft Windows Server Benchmark",
-      "url": "https://www.cisecurity.org/benchmark/microsoft_windows_server"
-    },
-    {
-      "name": "EDPB Guidelines, Recommendations, Best Practices",
-      "url": "https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en"
-    },
-    {
-      "name": "ANSSI - Recommandations de sécurité relatives à TLS (v1.2, 2020)",
-      "url": "https://messervices.cyber.gouv.fr/guides/recommandations-de-securite-relatives-tls"
-    },
-    {
-      "name": "ANSSI - Transition post-quantique de TLS 1.3 (2026)",
-      "url": "https://messervices.cyber.gouv.fr/guides/Transition-post-quantique-protocole-TLS-1-3"
-    },
-    {
-      "name": "BSI APP.5.2.A11 — Absicherung der Kommunikation zwischen Exchange-Systemen",
-      "url": "https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/IT-GS-Kompendium_Einzel_PDFs_2023/06_APP_Anwendungen/APP_5_2_Microsoft_Exchange_und_Outlook_Edition_2023.pdf?__blob=publicationFile"
+      "name": "Exchange Server SE CU1 December 2026 Security Update (KB5133456)",
+      "url": "https://support.microsoft.com/help/5133456"
     }
   ],
   "remediation": {
     "automatable": true,
-    "description": "Enable TLS 1.3 server protocol in SCHANNEL for supported Exchange and Windows Server combinations. Keep TLS 1.2 enabled for SMTP and compatibility.",
+    "description": "Enable TLS 1.3 server protocol in SCHANNEL for Exchange SE CU1 or later on supported Windows Server versions. Keep TLS 1.2 enabled for compatibility.",
     "scriptTemplate": "New-Item -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.3\\Server' -Force | Out-Null; Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.3\\Server' -Name Enabled -Type DWord -Value 1; Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.3\\Server' -Name DisabledByDefault -Type DWord -Value 0"
   },
-  "considerations": "Microsoft's current guidance supports TLS 1.3 for Exchange Server 2019 CU15 or later and Exchange Subscription Edition (SE), both when running on Windows Server 2022 or Windows Server 2025. SMTP is explicitly excluded. EDCA treats Exchange SE builds 15.2.2562.0 or later as the supported baseline. This control assesses only the server-side SCHANNEL setting and does not determine which protocol a service negotiated. Exchange SMTP continues to use TLS 1.2 or another mutually supported protocol, so keep TLS 1.2 enabled. The NCSC-NL TLS Guidelines 2026-12 recommend TLS 1.2 and TLS 1.3 together in their general and SMTP profiles; this control applies Microsoft's Exchange-specific support scope and is not a general NCSC or NIS2 requirement. EDCA does not collect negotiated protocol or key-exchange telemetry.",
+  "considerations": "Microsoft supports TLS 1.3 for Exchange Server Subscription Edition CU1 or later on Windows Server 2022 or Windows Server 2025, including SMTP. EDCA treats build 15.2.2956.6 or later as the supported baseline and skips Exchange 2016/2019 and older Exchange SE builds for this recommendation. TLS 1.3 enabled is a Pass. TLS 1.3 disabled with TLS 1.2 enabled is a Warning because TLS 1.2 remains sufficient for compatibility. TLS 1.2 disabled is a Fail. This control assesses only the server-side SCHANNEL settings and does not determine which protocol a service negotiated.",
   "roles": [
     "Mailbox",
     "Edge"

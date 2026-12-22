@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.0.4.0
+
+- Exchange SE CU1 and TLS update (2026-12-22):
+  - Updated the supported Exchange SE build baseline to `15.2.2956.6`, matching Microsoft Exchange SE CU1 and the December 2026 security update (`KB5133456`).
+  - Updated `EDCA-DATA-007` to a Best Practice-only recommendation for Exchange SE CU1 or later. Exchange SE CU1 supports TLS 1.3 for Exchange protocols, including SMTP, on Windows Server 2022/2025. TLS 1.3 enabled is a Pass, TLS 1.2 enabled with TLS 1.3 disabled is a Warning, and TLS 1.2 disabled is a Fail.
+  - Kept TLS 1.2 as a sufficient compatibility baseline and left existing security-framework TLS requirements unchanged.
+  - Updated `EDCA-DATA-006`, framework inventories, `Mapping.md`, remediation samples, and the README for SMTP and TLS 1.3 support.
+  - Updated `EDCA-GOV-002` and `EDCA-SEC-038` with the CU1 build and official update reference. Exchange 2016/2019 remain out of support and lifecycle findings remain Unknown.
+- Framework currency review (2026-12-22):
+  - Reconciled the HealthChecker release metadata: CSS-Exchange `v26.12.15.1842` publishes an embedded `26.12.11.1453` asset, and the local SHA256 matches the official release.
+  - Updated the DISA inventory to Exchange 2019 Mailbox STIG V2R4, Exchange 2019 Edge STIG V2R3, and Exchange 2016 Mailbox STIG V2R7. Updated the ISM inventory to the December 2026 edition and retained older local sources as historical.
+  - Confirmed CIS lists Exchange 2019 Benchmark v1.0.1 and Exchange 2016 Benchmark v1.0.0, with no Exchange SE benchmark. Confirmed no Exchange SE or CU1-specific benchmark or STIG is published by the mapped frameworks.
+  - Retained ANSSI and BSI as general or legacy-version guidance, with ANSSI cryptography guidance (March 2026), BSI APP.5.2 Edition 2023, and BSI Standard 300-1 v1.0 (October 2026) documented as applicable sources.
+  - Retained CISA/NSA Microsoft Exchange Server Security Best Practices (October 2025), scoped ED 25-02 and the KEV catalog separately, and retained NIS2 applicability limits for covered entities and sectors.
+
 ## v1.0.3.0
 
 - Updated TLS control references and applicability notes for NCSC-NL TLS Guidelines 2026-12 v1.0:

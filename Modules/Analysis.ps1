@@ -181,7 +181,7 @@ function Test-EDCAIsTls13Supported {
     }
 
     $productLine = Get-EDCAProductLineFromServerData -Server $Server
-    if ($productLine -notin @('Exchange2019', 'ExchangeSE')) {
+    if ($productLine -ne 'ExchangeSE') {
         if ($productLine -eq 'Unknown') {
             return [pscustomobject]@{
                 IsSupported = $false
@@ -212,12 +212,7 @@ function Test-EDCAIsTls13Supported {
         }
     }
 
-    $minimumExchangeBuild = if ($productLine -eq 'ExchangeSE') {
-        [version]'15.2.2562.0'
-    }
-    else {
-        [version]'15.2.1748.0'
-    }
+    $minimumExchangeBuild = [version]'15.2.2956.6'
     if ($exchangeBuild -lt $minimumExchangeBuild) {
         return [pscustomobject]@{
             IsSupported = $false
@@ -230,7 +225,7 @@ function Test-EDCAIsTls13Supported {
     return [pscustomobject]@{
         IsSupported = $true
         IsKnown     = $true
-        Evidence    = ('Exchange product line/build: {0} {1}; Windows Server version: {2}; Microsoft documents TLS 1.3 for Exchange 2019 CU15 or later and Exchange SE, both on Windows Server 2022/2025, except SMTP.' -f
+        Evidence    = ('Exchange product line/build: {0} {1}; Windows Server version: {2}; Microsoft supports TLS 1.3 for Exchange SE CU1 or later on Windows Server 2022/2025, including SMTP.' -f
             $productLine, $exchangeBuild, $osVersionText)
     }
 }
@@ -4894,11 +4889,36 @@ function Test-EDCAControl {
                         $evidence = ('TLS 1.3 state unavailable for supported Exchange/OS combination. Evidence source: {0}. {1}' -f $tls13Source, $tls13Support.Evidence)
                     }
                     else {
-                        $status = if ([bool]$tls13Enabled) { 'Pass' } else { 'Fail' }
-                        $evidence = ('TLS 1.3 is {0}; evidence source: {1}; {2}' -f
-                            (Get-EDCAStateDescriptor -Value ([bool]$tls13Enabled) -Expectation 'Enabled'),
-                            $tls13Source,
-                            $tls13Support.Evidence)
+                        if ([bool]$tls13Enabled) {
+                            $status = 'Pass'
+                            $evidence = ('TLS 1.3 is enabled; evidence source: {0}; {1}' -f
+                                $tls13Source,
+                                $tls13Support.Evidence)
+                        }
+                        else {
+                            $tls12Enabled = $null
+                            if (($server.PSObject.Properties.Name -contains 'Tls') -and ($server.Tls.PSObject.Properties.Name -contains 'Tls12Enabled')) {
+                                $tls12Enabled = $server.Tls.Tls12Enabled
+                            }
+                            if ($null -eq $tls12Enabled) {
+                                $status = 'Unknown'
+                                $evidence = ('TLS 1.3 is disabled, but TLS 1.2 state is unavailable. Evidence source: {0}; {1}' -f
+                                    $tls13Source,
+                                    $tls13Support.Evidence)
+                            }
+                            elseif ([bool]$tls12Enabled) {
+                                $status = 'Warning'
+                                $evidence = ('TLS 1.3 is disabled, but TLS 1.2 is enabled and sufficient for compatibility. TLS 1.3 is recommended for supported Exchange SE CU1 deployments. Evidence source: {0}; {1}' -f
+                                    $tls13Source,
+                                    $tls13Support.Evidence)
+                            }
+                            else {
+                                $status = 'Fail'
+                                $evidence = ('TLS 1.3 is disabled and TLS 1.2 is not enabled. Exchange SE CU1 Best Practice requires at least TLS 1.2. Evidence source: {0}; {1}' -f
+                                    $tls13Source,
+                                    $tls13Support.Evidence)
+                            }
+                        }
                     }
                 }
             }

@@ -32,6 +32,10 @@
       "url": "https://learn.microsoft.com/exchange/new-features/build-numbers-and-release-dates"
     },
     {
+      "name": "Exchange Server SE CU1 December 2026 Security Update (build 15.02.2956.6, KB5133456)",
+      "url": "https://support.microsoft.com/help/5133456"
+    },
+    {
       "name": "Exchange Server 2019 and 2016 End of Support: migrate to Exchange Server SE",
       "url": "https://learn.microsoft.com/en-us/troubleshoot/exchange/administration/exchange-2019-2016-end-of-support"
     },
